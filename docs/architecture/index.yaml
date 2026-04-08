@@ -1,0 +1,176 @@
+entries:
+  - path: aegis/foundation
+    zone: runtime
+    role: foundation
+    status: primary
+    runtime_critical: true
+  - path: aegis/foundation/config.py
+    zone: runtime
+    role: foundation
+    status: primary
+    runtime_critical: true
+  - path: aegis/foundation/scope.py
+    zone: runtime
+    role: foundation
+    status: primary
+    runtime_critical: true
+  - path: aegis/foundation/llm_router.py
+    zone: runtime
+    role: foundation
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine
+    zone: runtime
+    role: engine
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/runtime/http_engine.py
+    zone: runtime
+    role: primary_runtime
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/observe
+    zone: runtime
+    role: observe
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/observe/source_inferrer.py
+    zone: runtime
+    role: observe
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/observe/backend_model_inferrer.py
+    zone: runtime
+    role: observe
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/model/world_model
+    zone: runtime
+    role: model
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/reason
+    zone: runtime
+    role: reason
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/reason/hypothesis_generator.py
+    zone: runtime
+    role: reason
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/reason/hypothesis_ranker.py
+    zone: runtime
+    role: reason
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/validate
+    zone: runtime
+    role: validate
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/validate/pipeline.py
+    zone: runtime
+    role: validate
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/learn
+    zone: runtime
+    role: learn
+    status: primary
+    runtime_critical: true
+  - path: aegis/engine/learn/semantic_learner.py
+    zone: runtime
+    role: learn
+    status: primary
+    runtime_critical: true
+  - path: aegis/shell
+    zone: runtime
+    role: shell
+    status: primary
+    runtime_critical: true
+  - path: aegis/shell/cli.py
+    zone: runtime
+    role: shell
+    status: primary
+    runtime_critical: true
+  - path: aegis/shell/orchestrator.py
+    zone: runtime
+    role: shell
+    status: primary
+    runtime_critical: true
+  - path: aegis/shell/phases
+    zone: runtime
+    role: shell
+    status: primary
+    runtime_critical: true
+  - path: aegis/shell/workflows
+    zone: runtime
+    role: shell
+    status: primary
+    runtime_critical: false
+  - path: aegis/adapters
+    zone: runtime
+    role: adapter
+    status: adapter
+    runtime_critical: false
+  - path: aegis/adapters/specialists
+    zone: runtime
+    role: adapter
+    status: adapter
+    runtime_critical: false
+  - path: aegis/adapters/notifications
+    zone: runtime
+    role: adapter
+    status: adapter
+    runtime_critical: false
+  - path: aegis/core
+    zone: runtime
+    role: compatibility
+    status: legacy
+    runtime_critical: false
+  - path: aegis/agents
+    zone: runtime
+    role: compatibility
+    status: legacy
+    runtime_critical: false
+  - path: aegis/observe
+    zone: runtime
+    role: compatibility
+    status: legacy
+    runtime_critical: false
+  - path: aegis/memory
+    zone: runtime
+    role: compatibility
+    status: legacy
+    runtime_critical: false
+  - path: aegis/notifications
+    zone: runtime
+    role: compatibility
+    status: legacy
+    runtime_critical: false
+  - path: aegis/workflows
+    zone: runtime
+    role: compatibility
+    status: legacy
+    runtime_critical: false
+  - path: tests
+    zone: verification
+    role: tests
+    status: primary
+    runtime_critical: false
+  - path: docs
+    zone: docs
+    role: documentation
+    status: primary
+    runtime_critical: false
+  - path: wiki
+    zone: knowledge
+    role: knowledge_base
+    status: primary
+    runtime_critical: false
+  - path: research
+    zone: knowledge
+    role: corpus
+    status: primary
+    runtime_critical: false

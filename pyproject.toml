@@ -1,0 +1,51 @@
+[project]
+name = "aegis-hunter"
+version = "1.0.0"
+description = "AEGIS Hunter — Autonomous Black-Box Bug Bounty System | 7-Phase Pipeline | 6-Persona Consensus | 14 Specialist Agents"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.12"
+dependencies = [
+    "aiohttp>=3.10.0",
+    "openai>=1.50.0",
+    "playwright>=1.49.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0",
+    "requests>=2.32.0",
+    "click>=8.1.0",
+    "rich>=13.0.0",
+    "networkx>=3.2",
+    "httpx>=0.27.0",
+    "temporalio>=1.7.0",
+    "pydantic>=2.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+]
+
+[project.scripts]
+aegis = "aegis.cli:main"
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["aegis*"]
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"
+testpaths = ["tests"]
+norecursedirs = [
+    ".git",
+    ".pytest_cache",
+    ".tmp_test_runs",
+    "research",
+    "wiki",
+    "logs",
+    "pytest-cache-files-*",
+    "__pycache__",
+]

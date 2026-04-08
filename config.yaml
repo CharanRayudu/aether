@@ -1,0 +1,18 @@
+# AEGIS Hunter — Target Scope Configuration
+# Define authorized bug bounty program targets here.
+
+targets:
+  - domains:
+      - "example.com"
+    wildcard_scopes:
+      - "*.example.com"
+    excluded_paths:
+      - "/admin"
+      - "/internal"
+      - "/logout"
+    excluded_vuln_types:
+      - "DoS"
+      - "Rate Limiting"
+    platform: "hackerone"       # hackerone, bugcrowd, intigriti
+    program_handle: ""
+    max_rps: 1.0

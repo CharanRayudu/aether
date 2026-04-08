@@ -1,0 +1,7 @@
+https://github.com/pensarai/apex
+https://github.com/vxcontrol/pentagi
+https://github.com/shuvonsec/claude-bug-bounty
+https://github.com/KeygraphHQ/shannon
+https://github.com/BugTraceAI/BugTraceAI-CLI
+https://github.com/nousresearch/hermes-agent
+https://github.com/SanMuzZzZz/LuaN1aoAgent

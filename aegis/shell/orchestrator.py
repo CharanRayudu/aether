@@ -190,6 +190,23 @@ class Orchestrator:
             llm_router=self.llm_router,
         )
 
+        # === Mythos-tier: Recursive Self-Correction ===
+        from aegis.engine.reason.self_correction import SelfCorrectionLoop
+        self.self_correction_loop = SelfCorrectionLoop(
+            world_model=self.world_model,
+            hypothesis_generator=self.hypothesis_generator,
+            hypothesis_ranker=self.hypothesis_ranker,
+            failure_taxonomy=self.failure_taxonomy,
+        )
+
+        # === Mythos-tier: Spec-Gap Detector ===
+        from aegis.engine.reason.spec_gap_detector import SpecGapDetector
+        self.spec_gap_detector = SpecGapDetector(world_model=self.world_model)
+
+        # === Mythos-tier: Primitive Composer ===
+        from aegis.engine.reason.primitive_composer import PrimitiveComposer
+        self.primitive_composer = PrimitiveComposer()
+
         # === Hypothesis Executor — primary exploit path ===
         from aegis.core.reasoning.hypothesis_executor import HypothesisExecutor
 
@@ -436,6 +453,25 @@ class Orchestrator:
             except Exception as e:
                 logger.debug(f"World model context injection failed: {e}")
 
+            # Git history analysis (optional, for source-available targets)
+            try:
+                git_repo = getattr(self.config, "git_repo_path", "") or ""
+                if git_repo:
+                    from aegis.engine.observe.git_history_analyzer import GitHistoryAnalyzer
+                    git_analyzer = GitHistoryAnalyzer(repo_path=git_repo)
+                    git_result = git_analyzer.analyze()
+                    if git_result.hypothesis_inputs:
+                        state.recon_data.setdefault("hypothesis_inputs", []).extend(
+                            git_result.hypothesis_inputs
+                        )
+                        logger.info(
+                            f"Git history: {len(git_result.security_commits)} security commits, "
+                            f"{len(git_result.reverted_fixes)} reverted fixes, "
+                            f"{len(git_result.hypothesis_inputs)} hypothesis inputs"
+                        )
+            except Exception as e:
+                logger.debug(f"Git history analysis failed (non-critical): {e}")
+
             # WAF bypass: pull successful bypass payloads from episodic memory
             # and inject as hypothesis inputs so HypothesisGenerator can use them
             try:
@@ -516,6 +552,30 @@ class Orchestrator:
             # === STEP 2: Run hypothesis executor (PRIMARY ATTACK PATH) ===
             if ranked:
                 await self._run_hypothesis_executor(state, ranked)
+
+            # === STEP 2.5: Self-Correction Loop (Mythos) ===
+            try:
+                refuted = state.failed_hypotheses
+                if refuted and self.self_correction_loop:
+                    correction_result = self.self_correction_loop.correct_and_regenerate(
+                        refuted,
+                        existing_hypotheses=[r.hypothesis for r in ranked] if ranked else None,
+                        source_inference=state.recon_data.get("source_inference"),
+                        skip_rules=self.semantic_learner.integrate_failure_taxonomy(),
+                        max_new=15,
+                    )
+                    if correction_result.new_hypotheses:
+                        corrected_ranked = self.hypothesis_ranker.rank(
+                            correction_result.new_hypotheses
+                        )
+                        if corrected_ranked:
+                            logger.info(
+                                f"Self-correction: {len(correction_result.corrections_applied)} "
+                                f"world model corrections, {len(corrected_ranked)} new hypotheses"
+                            )
+                            await self._run_hypothesis_executor(state, corrected_ranked[:10])
+            except Exception as e:
+                logger.debug(f"Self-correction loop failed: {e}")
 
             # === STEP 3: Planner DAG (for LLM fallback agent) ===
             plan = await self.planner.plan(
@@ -1119,6 +1179,10 @@ class Orchestrator:
             agent.partial_signal_tracker = self.partial_signal_tracker
             agent.chain_planner = self.chain_planner
             agent.variant_engine = self.variant_engine
+            agent.self_correction_loop = self.self_correction_loop
+            agent.primitive_composer = self.primitive_composer
+        if phase_name == "analysis":
+            agent.spec_gap_detector = self.spec_gap_detector
         if phase_name == "learn":
             agent.semantic_learner = self.semantic_learner
 
@@ -1168,6 +1232,7 @@ class Orchestrator:
                 "hypothesis_inputs": state.recon_data.get("hypothesis_inputs", []),
                 "source_inference": state.recon_data.get("source_inference", {}),
                 "failure_skip_rules": self.semantic_learner.integrate_failure_taxonomy(),
+                "backend_model": state.recon_data.get("backend_model", {}),
                 "instruction": (
                     "IMPORTANT: The WORLD MODEL CONTEXT above shows structured target analysis "
                     "including state model, auth boundaries, data flows, trust boundaries, "

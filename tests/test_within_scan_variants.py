@@ -30,16 +30,19 @@ class _Pipeline:
             "test_instructions": [],
             "suggested_payloads": [],
         }] if is_seed else []
+        finding = {"vuln_type": "idor", "endpoint": hypothesis.endpoint}
         return SimpleNamespace(
             verdict=SimpleNamespace(value="confirmed"),
             variants=variants,
-            to_confirmed_vuln=lambda: {"vuln_type": "idor", "endpoint": hypothesis.endpoint},
+            finding=finding,
+            to_confirmed_vuln=lambda: finding,
         )
 
 
 def test_variants_are_requeued_same_scan():
     agent = ExploitAgent(llm_router=None, tool_runner=None, config=_Cfg())
     agent.validation_pipeline = _Pipeline()
+    agent._secondary_validator = False  # bypass SecondaryValidator for unit test
     context = {
         "ranked_hypotheses": [{
             "hypothesis_id": "h1",

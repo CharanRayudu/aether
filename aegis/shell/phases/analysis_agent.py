@@ -88,6 +88,21 @@ OUTPUT (JSON only):
             except Exception as e:
                 logger.debug(f"[analysis] Hypothesis generation failed: {e}")
 
+        # ── Step 1.5: Spec-Gap Detector (Mythos logic-bug finder) ─────────
+        try:
+            detector = getattr(self, "spec_gap_detector", None)
+            if detector:
+                backend_model = context.get("backend_model") or context.get("recon_results", {}).get("backend_model", {})
+                if backend_model:
+                    detector.backend_model = backend_model
+                spec_gaps = detector.detect_all()
+                for gap in spec_gaps:
+                    ranked_hypotheses.append(gap.to_hypothesis_dict())
+                if spec_gaps:
+                    logger.info(f"[analysis] Spec-gap detector: {len(spec_gaps)} logic-bug hypotheses")
+        except Exception as e:
+            logger.debug(f"[analysis] Spec-gap detection failed: {e}")
+
         # ── Step 2: WorldModel context ───────────────────────────────────
         wm_context = context.get("world_model_context", "")
         if not wm_context and self.world_model:

@@ -90,20 +90,42 @@ class PartialSignalTracker:
         resolved = total - unresolved
         return {"total": total, "resolved": resolved, "unresolved": unresolved}
 
+    _VULN_CLASS_ANGLES: dict[str, list[str]] = {
+        "sqli": ["time_based_blind", "error_based", "union_based", "stacked_queries"],
+        "xss": ["dom_based", "event_handler", "svg_injection", "polyglot"],
+        "idor": ["adjacent_id", "uuid_enumeration", "negative_id", "zero_id"],
+        "auth_bypass": ["verb_tampering", "path_traversal_bypass", "case_variation"],
+        "ssrf": ["ip_encoding", "dns_rebind", "redirect_chain", "protocol_smuggle"],
+        "lfi": ["null_byte", "double_dot_encode", "php_wrapper", "utf8_bypass"],
+        "ssti": ["alternate_syntax", "sandbox_escape", "blind_ssti"],
+        "rce": ["command_separator", "backtick_injection", "env_injection"],
+    }
+
     def _generate_remaining_angles(self, hypothesis: dict[str, Any], oracle_result) -> list[str]:
         method = (hypothesis.get("method") or "GET").upper()
         payloads = hypothesis.get("suggested_payloads", []) or []
         evidence = " ".join(getattr(oracle_result, "evidence", []) or []).lower()
+        vuln_classes = hypothesis.get("vuln_classes", []) or []
         angles: list[str] = []
+
         if method == "GET":
             angles.extend(["POST", "PUT", "PATCH"])
         if payloads:
             angles.extend(["URL_encoded", "double_encoded", "base64"])
+
+        for vc in vuln_classes:
+            vc_lower = vc.lower().replace("-", "_").replace(" ", "_")
+            for key, class_angles in self._VULN_CLASS_ANGLES.items():
+                if key in vc_lower:
+                    angles.extend(class_angles)
+                    break
+
         angles.extend(["as_anonymous", "as_admin"])
         if "timing" in evidence:
             angles.append("timing_oracle")
         angles.append("header_variant")
-        seen = set()
+
+        seen: set[str] = set()
         return [a for a in angles if not (a in seen or seen.add(a))]
 
     def _persist(self, signal: PartialSignal) -> None:

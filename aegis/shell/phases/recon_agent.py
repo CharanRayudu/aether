@@ -147,6 +147,59 @@ class ReconAgent(BaseAgent):
         except Exception as e:
             logger.debug(f"[recon] Source/backend inference failed: {e}")
 
+        # ── 2.7 Endpoint Importance Ranking (Mythos file-ranking) ────────
+        try:
+            from aegis.engine.observe.endpoint_ranker import EndpointImportanceRanker
+            raw_endpoints = recon_data.get("endpoints", [])
+            if raw_endpoints:
+                ep_ranker = EndpointImportanceRanker()
+                ranked_eps = ep_ranker.rank(raw_endpoints)
+                # Store ranked list for analysis phase (confidence boost)
+                recon_data["ranked_endpoints"] = [ep.to_dict() for ep in ranked_eps]
+                # Expose critical/high endpoints prominently for HypothesisGenerator
+                recon_data["priority_endpoints"] = [
+                    ep.to_dict() for ep in ranked_eps
+                    if ep.importance_label in ("critical", "high")
+                ][:30]
+                logger.info(
+                    f"[recon] Endpoint ranking: {len(ranked_eps)} ranked, "
+                    f"{len(recon_data['priority_endpoints'])} priority"
+                )
+        except Exception as e:
+            logger.debug(f"[recon] Endpoint ranking failed: {e}")
+
+        # ── 2.8 JS Source Analysis (Mythos reverse-engineering equivalent) ─
+        try:
+            from aegis.engine.observe.js_source_analyzer import JSSourceAnalyzer
+            if crawl_result and self.http_engine:
+                js_analyzer = JSSourceAnalyzer(
+                    http_engine=self.http_engine,
+                    scope_enforcer=self.scope,
+                )
+                js_result = await js_analyzer.analyze(crawl_result)
+                if js_result.files_analyzed > 0:
+                    recon_data["js_analysis"] = js_result.to_dict()
+                    js_inputs = js_result.to_hypothesis_inputs(
+                        base_host=seed_url.rstrip("/")
+                    )
+                    if js_inputs:
+                        recon_data.setdefault("hypothesis_inputs", []).extend(js_inputs)
+                    # Add hidden endpoints to endpoint list
+                    for ep in js_result.hidden_endpoints:
+                        recon_data.setdefault("endpoints", []).append({
+                            "url": ep.url,
+                            "method": ep.method,
+                            "source": "js_source_analyzer",
+                            "parameters": [],
+                        })
+                    logger.info(
+                        f"[recon] JS analysis: {js_result.files_analyzed} files, "
+                        f"{len(js_result.hidden_endpoints)} hidden endpoints, "
+                        f"{len(js_result.secrets)} secrets"
+                    )
+        except Exception as e:
+            logger.debug(f"[recon] JS source analysis failed: {e}")
+
         # ── 3. State Machine Exploration ─────────────────────────────────
         try:
             from aegis.observe.state_explorer import StateExplorer

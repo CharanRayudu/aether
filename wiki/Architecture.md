@@ -48,21 +48,46 @@ Every component exists to serve exactly one step in this chain. Nothing runs out
 ```
 CLI
  └─► Orchestrator
-      ├─► ScopeAgent         → TargetScope (domains, excluded paths)
-      ├─► ReconAgent          → NativeCrawler → WorldModel
-      │    ├─ AuthMatrixBuilder → BoundaryViolations → hypothesis_inputs
-      │    └─ StateExplorer   → WorkflowMaps → hypothesis_inputs
-      ├─► AnalysisAgent       → HypothesisGenerator (rule-based)
-      │    └─ LLM novel pass  → novel hypothesis candidates
-      ├─► ExploitAgent        → ValidationPipeline × each hypothesis
-      │    ├─ DifferentialOracle → oracle_result
-      │    ├─ ReplayHarness   → replay_result
-      │    ├─ BlastRadiusMapper → blast_result
-      │    └─ VariantDiscovery → variant hypotheses
-      ├─► ValidateAgent       → ValidationPipeline + 7Q Gate
-      ├─► ReportAgent         → findings → HackerOne/Bugcrowd/Intigriti
-      └─► LearnAgent          → EpisodicMemory + TechniqueGenealogy
+      ├─► ScopeAgent              → TargetScope (domains, excluded paths)
+      ├─► ReconAgent               → NativeCrawler → WorldModel
+      │    ├─ AuthMatrixBuilder    → BoundaryViolations → hypothesis_inputs
+      │    ├─ SourceInferrer       → framework/ORM/DB/timing inference
+      │    ├─ BackendModelInferrer → entity/relationship/missing-op model → hypothesis_inputs
+      │    ├─ EndpointImportanceRanker → rank 1-5 by exploitation likelihood [MYTHOS]
+      │    ├─ JSSourceAnalyzer     → hidden endpoints, secrets, GQL ops [MYTHOS]
+      │    └─ StateExplorer        → WorkflowMaps → hypothesis_inputs
+      ├─► AnalysisAgent            → HypothesisGenerator (rule-based + backend model + learned rules)
+      │    └─ LLM novel pass       → novel hypothesis candidates
+      ├─► ExploitAgent             → parallel ValidationPipeline × each hypothesis [MYTHOS]
+      │    ├─ DifferentialOracle   → oracle_result
+      │    ├─ ReplayHarness        → replay_result
+      │    ├─ SecondaryValidator   → "is this real?" pre-filter [MYTHOS]
+      │    ├─ BlastRadiusMapper    → blast_result
+      │    ├─ VariantDiscovery     → variant hypotheses (re-queued same scan)
+      │    ├─ PartialSignalTracker → INCONCLUSIVE → persist + retry angles
+      │    └─ ExploitChainPlanner  → 4+ hop DAG chain planning
+      ├─► ValidateAgent            → ValidationPipeline + 7Q Gate
+      ├─► ReportAgent              → findings → HackerOne/Bugcrowd/Intigriti
+      └─► LearnAgent               → EpisodicMemory + SemanticLearner (episode→rules)
 ```
+
+---
+
+## Mythos-Level Components (new)
+
+Components added to close the gap with Anthropic's Mythos architecture:
+
+| Component | File | Mythos insight it implements |
+|---|---|---|
+| `EndpointImportanceRanker` | `aegis/engine/observe/endpoint_ranker.py` | Mythos ranks every file 1-5 before scanning — focus on auth/ingestion/admin surfaces |
+| `JSSourceAnalyzer` | `aegis/engine/observe/js_source_analyzer.py` | Mythos reverses stripped binaries — web equivalent: parse JS bundles for hidden routes + secrets |
+| `SecondaryValidator` | `aegis/engine/validate/secondary_validator.py` | Mythos secondary model call: "is this real and interesting?" — structural pre-filter, 89% accuracy |
+| Parallel hypothesis execution | `aegis/shell/phases/exploit_agent.py` | Mythos runs parallel Claude instances per file — CONCURRENCY_LIMIT=4 concurrent validates |
+| `SourceInferrer` | `aegis/engine/observe/source_inferrer.py` | Infer ORM/framework/DB from timing+headers — semantic payload targeting |
+| `BackendModelInferrer` | `aegis/engine/observe/backend_model_inferrer.py` | Build entity/relationship model → implied attack surface not visible in crawl |
+| `PartialSignalTracker` | `aegis/engine/validate/partial_signal_tracker.py` | Persist INCONCLUSIVE signals, retry with encoding/method/role angles |
+| `ExploitChainPlanner` | `aegis/engine/reason/exploit_chain_planner.py` | 4+ hop DAG chain planning (vs ChainBuilder's 1-hop table) |
+| `SemanticLearner` | `aegis/engine/learn/semantic_learner.py` | Episodes → executable AttackRules that improve next scan |
 
 ---
 

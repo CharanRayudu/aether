@@ -33,6 +33,7 @@ class SemanticLearner:
         self.technique_genealogy = technique_genealogy
         self._path = Path(data_dir) / "attack_rules.jsonl" if data_dir else None
         self._rules: dict[str, AttackRule] = {}
+        self._fingerprint_index: dict[str, str] = {}
         if self._path and self._path.exists():
             self._load()
 
@@ -46,10 +47,50 @@ class SemanticLearner:
             rule = self._extract_pattern(cluster)
             if not rule:
                 continue
-            self._rules[rule.rule_id] = rule
-            self._persist(rule)
-            new_rules.append(rule)
+            fp = self._rule_fingerprint(rule)
+            existing = self._fingerprint_index.get(fp)
+            if existing and existing in self._rules:
+                old = self._rules[existing]
+                old.source_episodes = list(set(old.source_episodes + rule.source_episodes))
+                old.confidence = min(0.95, 0.5 + (len(old.source_episodes) * 0.1))
+                self._rewrite_rules()
+                new_rules.append(old)
+            else:
+                self._rules[rule.rule_id] = rule
+                self._fingerprint_index[fp] = rule.rule_id
+                self._persist(rule)
+                new_rules.append(rule)
+
+        self._apply_confidence_decay()
         return new_rules
+
+    @staticmethod
+    def _rule_fingerprint(rule: AttackRule) -> str:
+        cond = rule.condition or {}
+        act = rule.action or {}
+        return f"{act.get('vuln_type','')}-{cond.get('endpoint_pattern','')}-{'-'.join(sorted(cond.get('tech_stack', [])))}"
+
+    def _apply_confidence_decay(self, decay_factor: float = 0.95, min_confidence: float = 0.1) -> None:
+        """Rules not confirmed recently lose confidence each synthesis cycle."""
+        changed = False
+        for rule in self._rules.values():
+            if rule.times_applied > 0 and rule.times_confirmed == 0:
+                rule.confidence = max(min_confidence, rule.confidence * decay_factor)
+                changed = True
+            elif rule.times_applied > rule.times_confirmed * 3:
+                rule.confidence = max(min_confidence, rule.confidence * decay_factor)
+                changed = True
+        if changed:
+            self._rewrite_rules()
+
+    def _rewrite_rules(self) -> None:
+        """Rewrite the full rules file (for dedup/update operations)."""
+        if not self._path:
+            return
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self._path, "w", encoding="utf-8") as f:
+            for rule in self._rules.values():
+                f.write(json.dumps(asdict(rule), default=str) + "\n")
 
     def get_rules_for_target(self, tech_stack, endpoints) -> list[AttackRule]:
         endpoint_text = " ".join(endpoints or [])
@@ -161,3 +202,5 @@ class SemanticLearner:
                 data = json.loads(line)
                 rule = AttackRule(**data)
                 self._rules[rule.rule_id] = rule
+                fp = self._rule_fingerprint(rule)
+                self._fingerprint_index[fp] = rule.rule_id

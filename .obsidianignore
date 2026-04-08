@@ -5,6 +5,7 @@ new/
 research/raw-security/
 wiki/generated/
 wiki/KB/Templates/
+wiki/research/
 pytest-cache-files-*
 /pytest-cache-files-*/
 pytest-cache-files-92jc5cjg

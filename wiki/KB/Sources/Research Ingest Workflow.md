@@ -78,5 +78,6 @@ Promote a source into a long-lived concept note only if it:
 
 - [[Security Research Notes]]
 - [[Security Research Source Map]]
+- [[Research Ingest Queue]]
 - [[Payload Pattern Library]]
 - [[Framework Security Notes]]

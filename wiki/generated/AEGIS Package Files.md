@@ -7,11 +7,11 @@
 ## Summary
 
 - Source root: `aegis`
-- Indexed files: 194
+- Indexed files: 204
 
 ## Extension Breakdown
 
-- ``.py`` : 183
+- ``.py`` : 193
 - ``.json`` : 8
 - ``.jsonl`` : 2
 - ``.db`` : 1
@@ -21,13 +21,13 @@
 - ``[root]`` : 2
 - ``adapters`` : 25
 - ``agents`` : 26
-- ``core`` : 47
+- ``core`` : 48
 - ``data`` : 11
-- ``engine`` : 40
+- ``engine`` : 47
 - ``foundation`` : 9
 - ``memory`` : 10
 - ``notifications`` : 2
-- ``observe`` : 6
+- ``observe`` : 8
 - ``shell`` : 14
 - ``workflows`` : 2
 
@@ -129,6 +129,7 @@
 - ``aegis/core/recon_ranker.py``
 - ``aegis/core/response_analyzer.py``
 - ``aegis/core/scope.py``
+- ``aegis/core/secondary_validator.py``
 - ``aegis/core/session_manager.py``
 - ``aegis/core/sploitus_client.py``
 - ``aegis/core/tool_runner.py``
@@ -182,6 +183,9 @@
 - ``aegis/engine/observe/__init__.py``
 - ``aegis/engine/observe/auth_matrix.py``
 - ``aegis/engine/observe/backend_model_inferrer.py``
+- ``aegis/engine/observe/endpoint_ranker.py``
+- ``aegis/engine/observe/git_history_analyzer.py``
+- ``aegis/engine/observe/js_source_analyzer.py``
 - ``aegis/engine/observe/native_crawler.py``
 - ``aegis/engine/observe/source_inferrer.py``
 - ``aegis/engine/observe/state_explorer.py``
@@ -190,7 +194,10 @@
 - ``aegis/engine/reason/hypothesis_executor.py``
 - ``aegis/engine/reason/hypothesis_generator.py``
 - ``aegis/engine/reason/hypothesis_ranker.py``
+- ``aegis/engine/reason/primitive_composer.py``
+- ``aegis/engine/reason/self_correction.py``
 - ``aegis/engine/reason/semantic_differ.py``
+- ``aegis/engine/reason/spec_gap_detector.py``
 - ``aegis/engine/reason/variant_discovery.py``
 - ``aegis/engine/runtime/__init__.py``
 - ``aegis/engine/runtime/http_engine.py``
@@ -201,6 +208,7 @@
 - ``aegis/engine/validate/partial_signal_tracker.py``
 - ``aegis/engine/validate/pipeline.py``
 - ``aegis/engine/validate/replay_harness.py``
+- ``aegis/engine/validate/secondary_validator.py``
 
 ### foundation
 
@@ -237,6 +245,8 @@
 - ``aegis/observe/__init__.py``
 - ``aegis/observe/auth_matrix.py``
 - ``aegis/observe/backend_model_inferrer.py``
+- ``aegis/observe/endpoint_ranker.py``
+- ``aegis/observe/js_source_analyzer.py``
 - ``aegis/observe/native_crawler.py``
 - ``aegis/observe/source_inferrer.py``
 - ``aegis/observe/state_explorer.py``

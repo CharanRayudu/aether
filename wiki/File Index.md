@@ -12,10 +12,10 @@ Generated vault index for the workspace. This note links to exhaustive manifests
 
 | Area | Files | Note |
 |---|---:|---|
-| Top level | 8 | [[Top Level Files]] |
-| aegis | 194 | [[AEGIS Package Files]] |
-| tests | 11 | [[Tests Files]] |
-| wiki | 62 | [[Wiki Files]] |
+| Top level | 9 | [[Top Level Files]] |
+| aegis | 204 | [[AEGIS Package Files]] |
+| tests | 16 | [[Tests Files]] |
+| wiki | 71 | [[Wiki Files]] |
 | research | 72 | [[Research Files]] |
 
 ## Notes

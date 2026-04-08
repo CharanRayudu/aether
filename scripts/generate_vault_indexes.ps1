@@ -25,6 +25,10 @@ $excludedSegments = @(
     ".cache"
 )
 
+$excludedPathPrefixes = @(
+    "wiki/research/"
+)
+
 function Ensure-Directory {
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path)) {
@@ -43,6 +47,11 @@ function Get-RelativePath {
 function Test-IncludedFile {
     param([string]$FullPath)
     $relative = Get-RelativePath $FullPath
+    foreach ($prefix in $excludedPathPrefixes) {
+        if ($relative.StartsWith($prefix)) {
+            return $false
+        }
+    }
     $segments = $relative.Split("/")
     foreach ($segment in $segments) {
         if ($excludedSegments -contains $segment) {

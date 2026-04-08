@@ -7,7 +7,7 @@
 ## Summary
 
 - Source root: `.`
-- Indexed files: 8
+- Indexed files: 9
 
 ## Extension Breakdown
 
@@ -18,10 +18,11 @@
 - ``.obsidianignore`` : 1
 - ``.py`` : 1
 - ``.toml`` : 1
+- ``[none]`` : 1
 
 ## Top-Level Groups
 
-- ``[root]`` : 8
+- ``[root]`` : 9
 
 ## File Manifest
 
@@ -32,6 +33,7 @@
 - ``.obsidianignore``
 - ``config.yaml``
 - ``docker-compose.yaml``
+- ``LICENSE``
 - ``pyproject.toml``
 - ``README.md``
 - ``test_integration.py``

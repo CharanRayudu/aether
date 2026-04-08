@@ -56,4 +56,5 @@ That separation keeps the vault readable.
 - [[File Index]]
 - [[Security Agent Architecture]]
 - [[Research Ingest Workflow]]
+- [[Research Ingest Queue]]
 - [[Public Security Resource Manifest - 2026-04-07]]

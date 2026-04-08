@@ -21,7 +21,7 @@ These are useful as:
 |---|---|---|
 | [WordPress Flash XSS in flashmediaelement.swf](https://hackerone.com/reports/134546) | XSS | [[2026-04-07 - HackerOne - WordPress Flash XSS in flashmediaelement.swf]] |
 | [SSRF in https://imgur.com/vidgif/url](https://hackerone.com/reports/115748) | SSRF | [[2026-04-07 - HackerOne - SSRF in imgur vidgif url]] |
-| [Subdomain takeover due to unclaimed Amazon S3 bucket on a2.bime.io](https://hackerone.com/reports/121461) | Subdomain takeover | [[2026-04-07 - HackerOne - Subdomain takeover due to unclaimed Amazon S3 bucket]] |
+| [Subdomain takeover due to unclaimed Amazon S3 bucket on a2.bime.io](https://hackerone.com/reports/121461) | Subdomain takeover | `research/raw-security/reports/2026-04-07 - HackerOne - Subdomain takeover due to unclaimed Amazon S3 bucket.md` |
 | [Bypassing password authentication of users that have 2FA enabled](https://hackerone.com/reports/128085) | Auth bypass | [[2026-04-07 - HackerOne - Bypassing password authentication with 2FA enabled]] |
 
 ---

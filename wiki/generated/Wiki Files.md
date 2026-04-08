@@ -7,16 +7,16 @@
 ## Summary
 
 - Source root: `wiki`
-- Indexed files: 62
+- Indexed files: 71
 
 ## Extension Breakdown
 
-- ``.md`` : 62
+- ``.md`` : 71
 
 ## Top-Level Groups
 
 - ``[root]`` : 15
-- ``KB`` : 47
+- ``KB`` : 56
 
 ## File Manifest
 
@@ -53,11 +53,18 @@
 - [GraphQL Security Notes](../KB/Frameworks/GraphQL Security Notes.md)
 - [Security Memory and Learning](../KB/Memory/Security Memory and Learning.md)
 - [Bug Bounty Methodology](../KB/Methodology/Bug Bounty Methodology.md)
+- [AST Sandbox Bypass Heuristics](../KB/Payload Patterns/AST Sandbox Bypass Heuristics.md)
 - [Blind XSS Placement and Callback Patterns](../KB/Payload Patterns/Blind XSS Placement and Callback Patterns.md)
+- [Browser Message-Origin Drift Patterns](../KB/Payload Patterns/Browser Message-Origin Drift Patterns.md)
 - [Cache Poisoning Probe Patterns](../KB/Payload Patterns/Cache Poisoning Probe Patterns.md)
+- [Desync False-Positive Control Pattern](../KB/Payload Patterns/Desync False-Positive Control Pattern.md)
 - [IDOR Variant Expansion Pattern](../KB/Payload Patterns/IDOR Variant Expansion Pattern.md)
 - [Payload Pattern Library](../KB/Payload Patterns/Payload Pattern Library.md)
 - [URL Parser Ambiguity Payload Families](../KB/Payload Patterns/URL Parser Ambiguity Payload Families.md)
+- [XXE Discovery and Oracle Patterns](../KB/Payload Patterns/XXE Discovery and Oracle Patterns.md)
+- [2026-04-08 - Intigriti - PostMessage exploitation guide](../KB/Research Notes/2026-04-08 - Intigriti - PostMessage exploitation guide.md)
+- [2026-04-08 - JFrog - n8n sandbox escape and expression RCE](../KB/Research Notes/2026-04-08 - JFrog - n8n sandbox escape and expression RCE.md)
+- [2026-04-08 - YesWeHack - XXE ultimate guide](../KB/Research Notes/2026-04-08 - YesWeHack - XXE ultimate guide.md)
 - [Public Security Research Batch 02 - 2026-04-07](../KB/Research Notes/Public Security Research Batch 02 - 2026-04-07.md)
 - [Public Security Research Batch 03 - 2026-04-07](../KB/Research Notes/Public Security Research Batch 03 - 2026-04-07.md)
 - [Public Security Research Batch 04 - Queue Completion - 2026-04-07](../KB/Research Notes/Public Security Research Batch 04 - Queue Completion - 2026-04-07.md)
@@ -70,6 +77,8 @@
 - [LuaN1aoAgent Source](../KB/Sources/LuaN1aoAgent Source.md)
 - [PentAGI Source](../KB/Sources/PentAGI Source.md)
 - [Public Security Resource Manifest - 2026-04-07](../KB/Sources/Public Security Resource Manifest - 2026-04-07.md)
+- [Public Security Resource Manifest - 2026-04-08](../KB/Sources/Public Security Resource Manifest - 2026-04-08.md)
+- [Research Ingest Queue](../KB/Sources/Research Ingest Queue.md)
 - [Research Ingest Workflow](../KB/Sources/Research Ingest Workflow.md)
 - [Security Research Source Map](../KB/Sources/Security Research Source Map.md)
 - [Shannon Source](../KB/Sources/Shannon Source.md)

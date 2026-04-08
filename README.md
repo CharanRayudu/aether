@@ -107,8 +107,18 @@ SemanticLearner (episodes → attack rules for next scan)
 
 ## Quick Start
 
+### What Is Actually Required?
+
+AEGIS runs on a **native-first** path by default. That means:
+
+- **Required to run AEGIS:** Python, the package install from `pyproject.toml`, your `.env`, and `config.yaml`
+- **Optional for broader coverage:** external recon and specialist tools such as `subfinder`, `katana`, `sqlmap`, `dalfox`, `commix`, and `nuclei`
+- **Optional for browser/screenshot validation:** Playwright browser binaries (`playwright install chromium`)
+
+You do **not** need the external security tools to run a normal scan. If they are missing, the optional adapter paths are skipped gracefully and AEGIS stays on the native path.
+
 ```bash
-# 1. Install (requires Python >=3.12)
+# 1. Core install (required, Python >=3.12)
 pip install -e .
 
 # 2. Configure
@@ -287,7 +297,13 @@ AEGIS_CONFIDENCE_REVIEW=50          # human review gate
 
 ## Security Tools
 
-External tools are **optional** — AEGIS runs native-first without them. Install for maximum coverage:
+These are **optional coverage adapters**, not required dependencies.
+
+- AEGIS runs without them on the native-first path
+- Missing tools are skipped gracefully when their adapter paths are reached
+- Install them only if you want extra recon enrichment, specialist automation, or browser-assisted validation
+
+### Optional Recon / Coverage Tools
 
 ```bash
 # Go tools
@@ -302,11 +318,19 @@ go install github.com/hahwul/dalfox/v2@latest
 
 # Python tools
 pip install wafw00f sqlmap commix
+```
 
-# Optional: Playwright for screenshot capture
+### Optional Browser Extras
+
+The Python `playwright` package is already part of the AEGIS install. The extra step below is only needed if you want screenshot capture or browser-backed validation helpers.
+
+```bash
 pip install playwright && playwright install chromium
+```
 
-# Optional: jwt_tool for JWT testing
+### Optional Specialist Utility
+
+```bash
 pip install jwt_tool
 ```
 

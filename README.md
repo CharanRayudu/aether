@@ -32,77 +32,67 @@ Runtime artifacts such as `logs/`, `.tmp_test_runs/`, and `pytest-cache-files-*`
 
 ## Architecture
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│                     OUTER RING (I/O)                         │
-│  CLI ──► Orchestrator ──► Notifications (Discord/TG/Slack)   │
-└────────────────────┬─────────────────────────────────────────┘
-                     │
-┌────────────────────▼─────────────────────────────────────────┐
-│                 MIDDLE RING (Decisions)                       │
-│                                                              │
-│  Phase 1: SCOPE     ──► ScopeEnforcer + TargetScope          │
-│  Phase 2: RECON     ──► NativeCrawler + SourceInferrer       │
-│                         + BackendModelInferrer                │
-│  Phase 3: ANALYSIS  ──► WorldModel + HypothesisGenerator     │
-│                         + HypothesisRanker                   │
-│  Phase 4: EXPLOIT   ──► ValidationPipeline + ChainPlanner    │
-│                         + 14 Specialist Subagents             │
-│  Phase 5: VALIDATE  ──► DifferentialOracle + Replay + 7Q Gate│
-│  Phase 6: REPORT    ──► HackerOne / Bugcrowd / Intigriti    │
-│  Phase 7: LEARN     ──► SemanticLearner + SkillStore + KG    │
-│                                                              │
-└────────────────────┬─────────────────────────────────────────┘
-                     │
-┌────────────────────▼─────────────────────────────────────────┐
-│                  CORE RING (Primitives)                       │
-│  HTTPEngine · ScopeEnforcer · SessionManager · WAFEvasion    │
-│                                                              │
-│  Memory: FindingsDB · KnowledgeGraph · EpisodicMemory        │
-│          HuntJournal · PatternDB · VectorStore · SkillStore   │
-└──────────────────────────────────────────────────────────────┘
-```
+The codebase is organized around four primary runtime namespaces plus a set of
+compatibility facades:
+
+| Area | Purpose |
+|---|---|
+| `aegis/foundation` | config, scope enforcement, provider routing, shared primitives |
+| `aegis/engine` | native runtime path: observation, reasoning, validation, learning |
+| `aegis/shell` | CLI, orchestrator, phase agents, workflows |
+| `aegis/adapters` | specialists, notifications, optional external-tool adapters |
+| `aegis/core`, `aegis/agents`, `aegis/observe`, `aegis/memory`, `aegis/workflows`, `aegis/notifications` | compatibility facades that preserve legacy import paths |
 
 ### Active Runtime Path
 
-The primary execution path is **native-first and hypothesis-driven** — LLM agents serve as fallbacks for what the structured pipeline cannot cover:
+The primary execution path is **native-first and hypothesis-driven**. LLMs and
+external tools sit on fallback or enrichment paths, not the main path:
 
-```
-NativeCrawler → WorldModel → SourceInferrer → BackendModelInferrer
-    │
-    ▼
-HypothesisGenerator (rule-based, multi-source) → HypothesisRanker
-    │
-    ▼
-ValidationPipeline (differential oracle → replay → blast radius)
-    │
-    ├── PartialSignalTracker (inconclusive → angle retries)
-    ├── ExploitChainPlanner (multi-hop from BackendModel)
-    └── Same-scan variant requeue
-    │
-    ▼
-7Q Gate → promote / review / discard
-    │
-    ▼
-SemanticLearner (episodes → attack rules for next scan)
+```text
+NativeCrawler -> SourceInferrer -> BackendModelInferrer
+              -> EndpointImportanceRanker -> JSSourceAnalyzer
+              -> optional GitHistoryAnalyzer
+    |
+    v
+WorldModel -> HypothesisGenerator -> HypothesisRanker
+           -> SpecGapDetector
+    |
+    v
+ValidationPipeline (differential oracle -> replay -> blast radius)
+    |
+    |-- SecondaryValidator
+    |-- PartialSignalTracker (inconclusive -> angle retries)
+    |-- SelfCorrectionLoop
+    |-- PrimitiveComposer
+    |-- ExploitChainPlanner
+    `-- Same-scan variant requeue
+    |
+    v
+7Q Gate -> promote / review / discard
+    |
+    v
+SemanticLearner (episodes -> attack rules for next scan)
 ```
 
 ## Key Features
 
 | Feature | Details |
 |---------|---------|
-| **7-Phase Pipeline** | SCOPE → RECON → ANALYSIS → EXPLOIT → VALIDATE → REPORT → LEARN |
-| **Native-First Recon** | `NativeCrawler` + `SourceInferrer` + `BackendModelInferrer` — no external tools required |
-| **Hypothesis-Driven Analysis** | WorldModel → rule-based generation → multi-signal ranking (LLM only for novel gaps) |
-| **Differential Validation** | `DifferentialOracle` + `ReplayHarness` + 7Q gate — not just confidence scoring |
+| **7-Phase Pipeline** | SCOPE -> RECON -> ANALYSIS -> EXPLOIT -> VALIDATE -> REPORT -> LEARN |
+| **Native-First Recon** | `NativeCrawler` + `SourceInferrer` + `BackendModelInferrer` + `EndpointImportanceRanker` + `JSSourceAnalyzer` |
+| **Hypothesis-Driven Analysis** | `WorldModel` -> rule-based generation -> `HypothesisRanker` + `SpecGapDetector` (LLM only for novel gaps) |
+| **Differential Validation** | `DifferentialOracle` + `ReplayHarness` + `SecondaryValidator` + 7Q gate |
 | **14 Specialist Agents** | XSS, SQLi, SSRF, IDOR, RCE, LFI, XXE, Auth Bypass, CSRF, Open Redirect, JWT, Race Condition, Business Logic, API |
-| **Semantic Learning** | `EpisodicMemory` → `SemanticLearner` → executable attack rules that improve across scans |
-| **Multi-Hop Chains** | `ExploitChainPlanner` builds 4+ step attack chains from BackendModel entities/relationships |
+| **Semantic Learning** | `EpisodicMemory` -> `SemanticLearner` -> executable attack rules that improve across scans |
+| **Spec-Gap Logic Detection** | Finds auth inconsistencies, state skips, and business-rule gaps from the world model |
+| **Self-Correction Loop** | Refuted hypotheses revise the world model and regenerate candidates |
+| **Primitive Composition** | Composes confirmed exploit primitives into higher-order chain hypotheses |
+| **Multi-Hop Chains** | `ExploitChainPlanner` builds multi-step attack chains from BackendModel entities and relationships |
 | **Partial Signal Persistence** | Inconclusive results tracked and retried from multiple angles (method, encoding, role) |
-| **WAF Evasion Engine** | 10 encoding types + Cloudflare/AWS WAF/Akamai vendor-specific bypasses + episodic bypass replay |
+| **WAF Evasion Engine** | 10 encoding types plus Cloudflare/AWS/Akamai-style bypass replay from memory |
 | **Same-Scan Variants** | Confirmed findings immediately re-queue variants within the current scan |
 | **Full Persistence** | SQLite+FTS5, NetworkX graph, JSONL journal, TF-IDF vector store, episodic memory, skill docs |
-| **Multi-Provider LLM** | OpenRouter, OpenAI, Codex CLI — per-agent model assignments |
+| **Multi-Provider LLM** | OpenRouter, OpenAI, Codex CLI with per-agent model assignments |
 | **Temporal Workflows** | ScanWorkflow, HuntWorkflow, DaemonWorkflow for durable execution |
 
 ## Quick Start
@@ -157,61 +147,68 @@ aegis graph
 
 Ingests program scope from `config.yaml`: domains, wildcard scopes, excluded paths, platform. `ScopeEnforcer` validates all URLs/domains/commands for every subsequent phase.
 
-### Phase 2 — RECON
+### Phase 2 - RECON
 
 **Native-first** attack surface discovery. External tools are optional adapters, not the primary path:
 
-- **`NativeCrawler`** — in-scope HTTP crawl, endpoint/API discovery, feeds WorldModel on every exchange
-- **`SourceInferrer`** — infers framework (Django, Rails, Express, Laravel, Spring), ORM, database, auth pattern from response headers, errors, and timing
-- **`BackendModelInferrer`** — builds entity/relationship/missing-operation model from crawl data (e.g., "order has user_id FK → IDOR on creation")
-- **`AuthMatrixBuilder`** — endpoint × role permission matrix for access control issues
-- **`StateExplorer`** — workflow state machine inference + invalid transition fuzzing
+- **`NativeCrawler`** - in-scope HTTP crawl, endpoint/API discovery, feeds `WorldModel` on every exchange
+- **`SourceInferrer`** - infers framework, ORM, database, auth pattern from response headers, errors, and timing
+- **`BackendModelInferrer`** - builds entity/relationship/missing-operation model from crawl data
+- **`EndpointImportanceRanker`** - scores and prioritizes endpoints before deeper reasoning
+- **`JSSourceAnalyzer`** - extracts hidden endpoints, parameters, secrets, and client-side attack surface from JavaScript
+- **`AuthMatrixBuilder`** - endpoint x role permission matrix for access-control issues
+- **`StateExplorer`** - workflow state-machine inference plus invalid transition fuzzing
 
 Optional external tools (gracefully skipped if missing): subfinder, httpx, katana, ffuf, nmap, wafw00f, gau, gospider.
 
-### Phase 3 — ANALYSIS
+### Phase 3 - ANALYSIS
 
-**World-model + rule-based hypothesis generation first.** LLM is used only for novel gaps (business logic, unknown protocols, attack chains).
+**World-model plus rule-based hypothesis generation first.** LLM is used only for novel gaps (business logic, unknown protocols, unusual chains).
 
 The `HypothesisGenerator` produces hypotheses from multiple sources:
-- **Data flows** — injection sinks, tainted parameters
-- **Auth boundaries** — missing/broken access controls
-- **State model** — workflow bypass opportunities
-- **Trust boundaries** — parser mismatches, WAF bypass
-- **Source inference** — ORM-specific SQLi payloads, framework path probes, JWT attacks
-- **Backend model** — IDOR on creation, missing CRUD operations, unvalidated FK writes
-- **Learned rules** — attack rules synthesized from past successful episodes
-- **WAF bypass** — episodic bypass insights replayed as payload mutations
+- **Data flows** - injection sinks, tainted parameters
+- **Auth boundaries** - missing/broken access controls
+- **State model** - workflow bypass opportunities
+- **Trust boundaries** - parser mismatches, WAF bypass
+- **Source inference** - ORM-specific SQLi payloads, framework path probes, JWT attacks
+- **Backend model** - IDOR on creation, missing CRUD operations, unvalidated FK writes
+- **Spec gaps** - auth inconsistency, state-skip, and business-rule deviation hypotheses
+- **Learned rules** - attack rules synthesized from past successful episodes
+- **WAF bypass** - episodic bypass insights replayed as payload mutations
+- **Optional git history** - security commits, reverted fixes, and change hotspots for source-available targets
 
-`HypothesisRanker` scores with: evidence strength, severity, historical success, target fit (source inference), novelty, chain potential, and failure-taxonomy skip rules.
+`HypothesisRanker` scores with evidence strength, severity, historical success, target fit, novelty, chain potential, and failure-taxonomy skip rules.
 
-> **Note:** A 6-persona consensus engine exists in `consensus.py` (Bug Hunter, Code Auditor, Pentester, Security Researcher, Red Team, Skeptic) but is not the primary analysis gate in the current native-first architecture.
+> **Note:** The 6-persona consensus engine still exists as a fallback path, but it is not the primary analysis gate in the current native-first architecture.
 
-### Phase 4 — EXPLOIT
+### Phase 4 - EXPLOIT
 
 **ValidationPipeline-first**, with specialist agents for tool-heavy classes:
 
-1. **Ranked hypotheses** are validated through the `ValidationPipeline` (differential oracle → replay → blast radius)
-2. **Same-scan variant requeue** — confirmed findings immediately re-queue variants via `deque`
-3. **Partial signal retries** — inconclusive results are retried with mutated requests (different HTTP method, encoding, auth role)
-4. **Multi-hop chain planning** — `ExploitChainPlanner` builds attack chains from BackendModel entities/relationships/missing operations
-5. **14 specialist subagents** handle tool-heavy vulnerability classes:
+1. **Ranked hypotheses** are validated through the `ValidationPipeline` (differential oracle -> replay -> blast radius)
+2. **`SecondaryValidator`** applies an additional "is this real?" filter before promotion
+3. **Same-scan variant requeue** - confirmed findings immediately re-queue variants via `deque`
+4. **Partial signal retries** - inconclusive results are retried with mutated requests (different HTTP method, encoding, auth role)
+5. **`SelfCorrectionLoop`** revises the world model from refuted hypotheses and regenerates candidates
+6. **`PrimitiveComposer`** composes confirmed primitives into higher-order chain hypotheses
+7. **Multi-hop chain planning** - `ExploitChainPlanner` builds attack chains from BackendModel entities, relationships, and missing operations
+8. **14 specialist subagents** handle tool-heavy vulnerability classes:
 
-```
-XSS        — dalfox, payload reflection, browser verification
-SQLi       — sqlmap, time-based blind, error-based extraction
-SSRF       — ssrfmap, URL encoding, internal IP probing
-IDOR       — object walking, privilege escalation testing
-RCE        — commix, SSTI detection, command injection
-LFI        — path traversal, PHP wrapper testing
-XXE        — entity injection, DTD exfiltration
-Auth Bypass — verb tampering, header injection
-CSRF       — token absence/fixation, PoC HTML generation
-Open Redirect — redirect parameter fuzzing
-JWT/Session — alg:none, key confusion, jwt_tool
-Race Condition — concurrent request timing
-Business Logic — mass assignment, workflow abuse
-API        — GraphQL introspection, batching, versioning
+```text
+XSS         - dalfox, payload reflection, browser verification
+SQLi        - sqlmap, time-based blind, error-based extraction
+SSRF        - ssrfmap, URL encoding, internal IP probing
+IDOR        - object walking, privilege escalation testing
+RCE         - commix, SSTI detection, command injection
+LFI         - path traversal, PHP wrapper testing
+XXE         - entity injection, DTD exfiltration
+Auth Bypass - verb tampering, header injection
+CSRF        - token absence/fixation, PoC HTML generation
+Open Redirect - redirect parameter fuzzing
+JWT/Session - alg:none, key confusion, jwt_tool
+Race Condition - concurrent request timing
+Business Logic - mass assignment, workflow abuse
+API         - GraphQL introspection, batching, versioning
 ```
 
 ### Phase 5 — VALIDATE
@@ -376,103 +373,82 @@ aegis daemon
 
 ## Project Structure
 
-```
-aegis/                              # ~95 Python modules
-  __init__.py
-  cli.py                            # 9 CLI commands (scan, hunt, daemon, worker, ...)
-  core/
-    __init__.py                     # AegisConfig, ModelConfig, TargetScope
-    http_engine.py                  # Native HTTP with rate limiting + scope checks
-    scope.py                        # ScopeEnforcer (all-phase safety gate)
-    session_manager.py              # Multi-role cookie/header/token sessions
-    tool_runner.py                  # CircuitBreaker + RateLimiter + audit log
+```text
+aegis/
+  foundation/                       # Config, scope, provider routing
+    config.py                       # AegisConfig, ModelConfig, TargetScope
     llm_router.py                   # Multi-provider per-agent LLM routing
-    waf_evasion.py                  # WAFEvasionEngine (10 encodings + vendor bypasses)
-    consensus.py                    # 6-persona consensus engine (fallback path)
-    confidence.py                   # ConfidenceScorer (fallback scoring path)
-    causal_graph.py                 # Evidence → Hypothesis → Vulnerability DAG
-    bulletin_board.py               # Async-safe shared board for specialists
-    oast_manager.py                 # Out-of-band callback URLs (blind SSRF/XSS/RCE)
-    planner_reflector.py            # Hypothesis DAG planning + audit/veto
-    blast_radius.py                 # Post-confirmation impact mapping
-    intel_engine.py                 # CVE prioritization + cross-target patterns
-    recon_ranker.py                 # 8-signal endpoint scoring → P1–P4 priority
-    partial_signal_tracker.py       # Inconclusive result persistence + angle retries
-    exploit_chain_planner.py        # Multi-hop attack chains from BackendModel
-    response_analyzer.py            # Error fingerprints, reflection, headers
-    differ.py                       # DifferentialAnalyzer for anomaly scoring
-    nuclei_template_gen.py          # LLM-generated Nuclei YAML from confirmed vulns
-    sploitus_client.py              # CVE/exploit intel search + caching
-    context_compressor.py           # Long-run context compression
-    reasoning/
-      hypothesis_generator.py       # Rule-based multi-source hypothesis generation
-      hypothesis_ranker.py          # Multi-signal ranking with skip rules
-      hypothesis_executor.py        # Drives hypotheses through experiments
-      variant_discovery.py          # Systematic variant discovery after confirmation
-      semantic_differ.py            # Semantic HTTP response comparison
-    validation/
-      pipeline.py                   # Canonical: oracle → replay → blast → variants
+    scope.py                        # ScopeEnforcer
+
+  engine/                           # Primary runtime path
+    runtime/
+      http_engine.py                # Native HTTP, sessions, rate limiting
+      session_manager.py            # Multi-role auth/session management
+    observe/
+      native_crawler.py             # Native crawl + endpoint discovery
+      source_inferrer.py            # Framework/ORM/DB/auth inference
+      backend_model_inferrer.py     # Entity/relationship model
+      auth_matrix.py                # Endpoint x role permission matrix
+      state_explorer.py             # Workflow/state-machine inference
+      endpoint_ranker.py            # Endpoint importance scoring
+      js_source_analyzer.py         # JS bundle attack-surface extraction
+      git_history_analyzer.py       # Optional source-available git analysis
+    model/
+      __init__.py                   # World model facade
+    reason/
+      hypothesis_generator.py       # Multi-source hypothesis generation
+      hypothesis_ranker.py          # Ranking + skip rules
+      hypothesis_executor.py        # Structured execution path
+      exploit_chain_planner.py      # Multi-step chain planning
+      self_correction.py            # World-model correction from refutations
+      spec_gap_detector.py          # Logic/spec-gap detection
+      primitive_composer.py         # Primitive-based exploit composition
+      variant_discovery.py          # Same-scan variant discovery
+      semantic_differ.py            # Semantic response diffing
+    validate/
+      pipeline.py                   # Canonical validation pipeline
       differential_oracle.py        # Baseline vs exploit attribution
-      replay_harness.py             # Clean-state deterministic replay
-      experiment_runner.py          # A/B experiment wrapper
-    world_model/
-      __init__.py                   # Facade: structured target understanding
-      protocol_analyzer.py          # HTTP protocol analysis
-      trust_boundary_mapper.py      # Trust boundary detection
-      data_flow_tracker.py          # Tainted data flow tracking
-      auth_boundary_graph.py        # Auth boundary graph
-      app_state_model.py            # Application state model
-    providers/                      # OpenRouter, OpenAI, Codex CLI
-    primitives/                     # AuditLog, GateController, MessageBus
-  agents/
-    __init__.py                     # BaseAgent (ReACT), LoopDetector
-    orchestrator.py                 # 7-phase pipeline driver + component wiring
+      replay_harness.py             # Clean-state replay
+      experiment_runner.py          # Controlled experiments
+      partial_signal_tracker.py     # Inconclusive signal persistence
+      secondary_validator.py        # Secondary "is this real?" filter
+    learn/
+      semantic_learner.py           # Episode -> attack rule synthesis
+      episodic_memory.py            # Causal episodes
+      failure_taxonomy.py           # Failure patterns
+      findings_db.py                # SQLite + FTS5 findings
+      knowledge_graph.py            # Graph persistence
+      hunt_journal.py               # Append-only journal
+      skill_store.py                # Reusable skill documents
+      technique_genealogy.py        # Technique lineage
+      vector_store.py               # TF-IDF semantic search
+
+  shell/                            # Operational shell
+    cli.py                          # 9 CLI commands
+    orchestrator.py                 # 7-phase pipeline driver + wiring
     phases/
-      scope_agent.py                # Phase 1: scope ingestion + domain probing
-      recon_agent.py                # Phase 2: native crawl + source/backend inference
-      analysis_agent.py             # Phase 3: world-model hypotheses + LLM novel pass
-      exploit_agent.py              # Phase 4: pipeline validation + chains + variants
-      validate_agent.py             # Phase 5: pipeline → 7Q gate → promote/discard
-      report_agent.py               # Phase 6: platform-formatted reports
-      learn_agent.py                # Phase 7: semantic learning + skill storage
-    specialists/                    # 14 exploit subagents (xss, sqli, ssrf, ...)
+      scope_agent.py
+      recon_agent.py
+      analysis_agent.py
+      exploit_agent.py
+      validate_agent.py
+      report_agent.py
+      learn_agent.py
     personas/                       # 6 persona definitions
-  observe/
-    native_crawler.py               # In-scope HTTP crawl + endpoint discovery
-    auth_matrix.py                  # Endpoint × role permission matrix
-    state_explorer.py               # Workflow state machine + transition fuzzing
-    source_inferrer.py              # Framework/ORM/DB/auth inference from responses
-    backend_model_inferrer.py       # Entity/relationship/missing-op model
-  memory/
-    findings_db.py                  # SQLite + FTS5 findings store
-    knowledge_graph.py              # NetworkX DiGraph
-    episodic_memory.py              # Full causal episodes (JSONL)
-    hunt_journal.py                 # JSONL journal + PatternDB
-    vector_store.py                 # TF-IDF semantic search
-    skill_store.py                  # Reusable attack skill documents
-    semantic_learner.py             # Episode → attack rule synthesis
-    failure_taxonomy.py             # Categorized failure patterns
-    technique_genealogy.py          # Attack technique lineage
-  notifications/
-    notifier.py                     # Discord, Telegram, Slack webhooks
-  workflows/
-    __init__.py                     # Temporal workflows + activities
-    worker.py                       # Temporal worker registration
-tests/                              # Product test suite
-  test_aegis.py                     # Core unit tests (config, scope, tools, WAF, DB, ...)
-  test_dehybridization.py           # Native recon path + specialist native requests
-  test_e2e_native_path.py           # End-to-end native path
-  test_source_inferrer.py           # Framework detection + ORM hypothesis generation
-  test_backend_model_inferrer.py    # Entity extraction, relationships, missing ops
-  test_partial_signal_tracker.py    # Inconclusive signals + angle mutations
-  test_exploit_chain_planner.py     # Model-driven chain planning
-  test_semantic_learner.py          # Rule synthesis from episodes
-  test_within_scan_variants.py      # Same-scan variant requeue
-  test_waf_bypass_generation.py     # WAF bypass → hypothesis pipeline
-docker-compose.yaml                 # Temporal + PostgreSQL
-config.yaml                         # Target scope definition
-.env.example                        # All environment variables
-pyproject.toml                      # aegis-hunter package (Python >=3.12)
+    workflows/                      # Temporal workflows + worker
+
+  adapters/
+    specialists/                    # 14 exploit specialists
+    notifications/                  # Discord, Telegram, Slack
+
+  core/, agents/, observe/, memory/, workflows/, notifications/
+                                    # compatibility facades for legacy imports
+
+tests/                              # 161 passing product tests
+docs/                               # architecture docs
+wiki/                               # curated knowledge base
+research/                           # raw security corpus
+scripts/                            # maintenance helpers
 ```
 
 ## License
